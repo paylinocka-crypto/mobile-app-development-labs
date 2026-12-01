@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+# Lab 05 backend runtime and local evidence
+.venv/
+__pycache__/
+*.py[cod]
+backend/instance/
+*.sqlite3
+*.sqlite3-*
