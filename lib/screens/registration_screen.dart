@@ -3,6 +3,7 @@ import 'package:lab_02/domain/repositories/auth_repository.dart';
 import 'package:lab_02/domain/validators/auth_validator.dart';
 import 'package:lab_02/widgets/app_button.dart';
 import 'package:lab_02/widgets/app_text_field.dart';
+import 'package:lab_02/widgets/registration_password_fields.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({required this.authRepository, super.key});
@@ -109,22 +110,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       validator: AuthValidator.validateEmail,
                     ),
                     const SizedBox(height: 16),
-                    AppTextField(
-                      label: 'Пароль',
-                      controller: _passwordController,
-                      obscureText: true,
-                      validator: AuthValidator.validatePassword,
-                    ),
-                    const SizedBox(height: 16),
-                    AppTextField(
-                      label: 'Повторіть пароль',
-                      controller: _confirmController,
-                      obscureText: true,
-                      validator: (value) =>
-                          AuthValidator.validateConfirmPassword(
-                            value,
-                            _passwordController.text,
-                          ),
+                    RegistrationPasswordFields(
+                      password: _passwordController,
+                      confirm: _confirmController,
                     ),
                     const SizedBox(height: 16),
                     if (_errorMessage != null)

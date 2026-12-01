@@ -8,7 +8,7 @@ import 'package:lab_02/domain/validators/auth_validator.dart';
 
 class LocalAuthRepository implements AuthRepository {
   LocalAuthRepository({FlutterSecureStorage? storage, PasswordHasher? hasher})
-    : _storage = storage ?? FlutterSecureStorage(),
+    : _storage = storage ?? const FlutterSecureStorage(),
       _hasher = hasher ?? PasswordHasher();
 
   static const _accountsKey = 'smartfit_accounts_v1';
@@ -17,7 +17,7 @@ class LocalAuthRepository implements AuthRepository {
   final FlutterSecureStorage _storage;
   final PasswordHasher _hasher;
 
-  Future<List<Map<String, dynamic>>> _readAccounts() async {
+  Future<List<Map<String, Object?>>> _readAccounts() async {
     final stored = await _storage.read(key: _accountsKey);
 
     if (stored == null) {
@@ -27,11 +27,11 @@ class LocalAuthRepository implements AuthRepository {
     final decoded = jsonDecode(stored) as List<dynamic>;
 
     return decoded
-        .map((item) => Map<String, dynamic>.from(item as Map))
+        .map((item) => Map<String, Object?>.from(item as Map))
         .toList();
   }
 
-  AppUser _toUser(Map<String, dynamic> data) {
+  AppUser _toUser(Map<String, Object?> data) {
     return AppUser(
       id: data['id'] as String,
       name: data['name'] as String,
@@ -54,7 +54,6 @@ class LocalAuthRepository implements AuthRepository {
         throw FormatException(error);
       }
     }
-
     final cleanName = name.trim();
     final cleanEmail = email.trim().toLowerCase();
 
@@ -83,8 +82,6 @@ class LocalAuthRepository implements AuthRepository {
 
     await _storage.write(key: _accountsKey, value: jsonEncode(accounts));
 
-    // Реєстрація створює акаунт,
-    // але не виконує автоматичний вхід.
     return AppUser(id: id, name: cleanName, email: cleanEmail);
   }
 

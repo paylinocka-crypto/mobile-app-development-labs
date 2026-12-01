@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lab_02/domain/models/workout.dart';
+import 'package:lab_02/widgets/workout_form_fields.dart';
 
 class WorkoutInput {
   const WorkoutInput({required this.title, required this.reason});
@@ -97,9 +98,7 @@ class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 8),
-
                 Text(
                   isEditing
                       ? 'Зміни інформацію про своє тренування.'
@@ -109,61 +108,12 @@ class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
                     fontSize: 13,
                   ),
                 ),
-
                 const SizedBox(height: 24),
-
-                TextFormField(
-                  controller: _titleController,
-                  maxLength: 80,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Назва тренування',
-                    hintText: 'Наприклад: Morning Run',
-                    prefixIcon: const Icon(Icons.fitness_center_outlined),
-                    counterText: '',
-                    filled: true,
-                    fillColor: colors.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Введіть назву тренування';
-                    }
-                    return null;
-                  },
+                WorkoutFormFields(
+                  title: _titleController,
+                  reason: _reasonController,
                 ),
-
-                const SizedBox(height: 16),
-
-                TextFormField(
-                  controller: _reasonController,
-                  maxLength: 240,
-                  minLines: 2,
-                  maxLines: 3,
-                  keyboardType: TextInputType.multiline,
-                  decoration: InputDecoration(
-                    labelText: 'Опис тренування',
-                    hintText: 'Наприклад: Running for 30 minutes',
-                    alignLabelWithHint: true,
-                    counterText: '',
-                    filled: true,
-                    fillColor: colors.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Введіть опис тренування';
-                    }
-                    return null;
-                  },
-                ),
-
                 const SizedBox(height: 24),
-
                 Row(
                   children: [
                     Expanded(
