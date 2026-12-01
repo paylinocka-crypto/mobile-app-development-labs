@@ -23,6 +23,7 @@ class WorkoutManager extends StatefulWidget {
 class _WorkoutManagerState extends State<WorkoutManager> {
   late Future<WorkoutCollection> _workouts;
   bool _busy = false;
+  bool _writing = false;
   String? _error;
   int _owner = 0;
 
@@ -39,6 +40,7 @@ class _WorkoutManagerState extends State<WorkoutManager> {
         oldWidget.repository != widget.repository) {
       _owner++;
       _busy = false;
+      _writing = false;
       _error = null;
       _workouts = _load();
     }
@@ -75,7 +77,12 @@ class _WorkoutManagerState extends State<WorkoutManager> {
         setState(() => _error = workoutErrorMessage(error, errorMessage));
       }
     } finally {
-      if (_isCurrent(owner)) setState(() => _busy = false);
+      if (_isCurrent(owner)) {
+        setState(() {
+          _busy = false;
+          _writing = false;
+        });
+      }
     }
   }
 
@@ -87,6 +94,7 @@ class _WorkoutManagerState extends State<WorkoutManager> {
       builder: (context) => WorkoutFormDialog(workout: existing),
     );
     if (input == null || !_isCurrent(owner)) return false;
+    setState(() => _writing = true);
 
     if (existing == null) {
       await widget.repository.addWorkout(
@@ -110,6 +118,7 @@ class _WorkoutManagerState extends State<WorkoutManager> {
   Future<void> _delete(Workout workout) => _change((owner) async {
     final confirmed = await confirmWorkoutDeletion(context, workout);
     if (confirmed != true || !_isCurrent(owner)) return false;
+    setState(() => _writing = true);
     await widget.repository.deleteWorkout(widget.userId, workout.id);
     return true;
   }, 'Не вдалося видалити тренування.');
@@ -123,7 +132,7 @@ class _WorkoutManagerState extends State<WorkoutManager> {
         onAdd: _busy ? null : _save,
       ),
       const SizedBox(height: 14),
-      if (_busy) const LinearProgressIndicator(),
+      if (_writing) const LinearProgressIndicator(),
       if (_error != null)
         Text(
           _error!,

@@ -9,10 +9,12 @@ from .db import get_db
 
 workouts = Blueprint("workouts", __name__, url_prefix="/api/users")
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{1,128}")
+USER_IDENTIFIER = re.compile(r"[A-Za-z0-9_-]+={0,2}")
 
 
 def validate_id(value, field):
-    if not isinstance(value, str) or IDENTIFIER.fullmatch(value) is None:
+    validator = USER_IDENTIFIER if field == "userId" else IDENTIFIER
+    if not isinstance(value, str) or len(value) > 128 or not validator.fullmatch(value):
         abort(400, description=f"Invalid {field}.")
     return value
 

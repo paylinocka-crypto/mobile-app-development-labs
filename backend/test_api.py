@@ -83,7 +83,7 @@ class WorkoutApiTest(unittest.TestCase):
 
     def test_user_isolation(self):
         self.client.post(self.path, json=self.workout)
-        other_path = "/api/users/another/workouts"
+        other_path = "/api/users/another==/workouts"
         self.assertEqual(self.client.get(other_path).json, [])
         self.assert_json_error(self.client.delete(other_path + "/run-1"), 404)
         self.assertEqual(self.client.post(other_path, json=self.workout).status_code, 201)

@@ -16,6 +16,7 @@ class WorkoutApi {
   final Uri _baseUrl;
   final http.Client _client;
   final Duration _timeout;
+  static final _userIdPadding = RegExp(r'={1,2}$');
 
   Future<List<Workout>> getWorkouts(String userId) => _request(
     'GET',
@@ -81,7 +82,9 @@ class WorkoutApi {
     Workout? workout,
   }) async {
     try {
-      if (!Workout.isValidId(userId) ||
+      // The existing Secure Storage IDs use padded base64url.
+      if (userId.length > 128 ||
+          !Workout.isValidId(userId.replaceFirst(_userIdPadding, '')) ||
           (id != null && !Workout.isValidId(id)) ||
           (workout != null && !Workout.isValidId(workout.id))) {
         throw const WorkoutFailure(WorkoutFailureKind.invalidRequest);
@@ -135,6 +138,7 @@ class WorkoutApi {
     401 => WorkoutFailureKind.unauthorized,
     403 => WorkoutFailureKind.forbidden,
     404 => WorkoutFailureKind.notFound,
+    408 => WorkoutFailureKind.timeout,
     409 => WorkoutFailureKind.conflict,
     429 => WorkoutFailureKind.rateLimited,
     >= 500 && < 600 => WorkoutFailureKind.server,
