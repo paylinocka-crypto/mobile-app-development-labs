@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:lab_02/services/temperature_payload.dart';
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 
@@ -32,23 +33,8 @@ class MqttTemperatureService {
   // Потік отриманих значень температури.
   Stream<double> get temperatures => _temperatureController.stream;
 
-  // Перетворення текстового повідомлення на температуру.
-  // Некоректні значення ігноруємо.
-  static double? parseTemperature(String payload) {
-    final text = payload.trim().replaceAll(',', '.');
-    final value = double.tryParse(text);
-
-    if (value == null || !value.isFinite) {
-      return null;
-    }
-
-    // Допустимий діапазон для демонстраційного датчика.
-    if (value < -60 || value > 80) {
-      return null;
-    }
-
-    return value;
-  }
+  static double? parseTemperature(String payload) =>
+      parseTemperaturePayload(payload);
 
   // Підключення до MQTT-брокера.
   Future<void> connect() async {
@@ -63,7 +49,6 @@ class MqttTemperatureService {
 
     status.value = TemperatureConnectionStatus.connecting;
 
-    // Унікальний ідентифікатор MQTT-клієнта.
     final clientId = 'smartfit_${DateTime.now().microsecondsSinceEpoch}';
 
     final client = MqttServerClient(host, clientId)
@@ -86,7 +71,6 @@ class MqttTemperatureService {
     };
 
     try {
-      // Обмежуємо час очікування підключення.
       await client.connect().timeout(const Duration(seconds: 12));
 
       if (_disposed) {
@@ -105,32 +89,8 @@ class MqttTemperatureService {
       }
 
       // Слухаємо повідомлення від брокера.
-      _messageSubscription = updates.listen((messages) {
-        for (final received in messages) {
-          if (received.topic != topic) {
-            continue;
-          }
+      _messageSubscription = updates.listen(_receiveMessages);
 
-          final message = received.payload;
-
-          if (message is! MqttPublishMessage) {
-            continue;
-          }
-
-          // Перетворюємо байти повідомлення на текст.
-          final payload = MqttPublishPayload.bytesToStringAsString(
-            message.payload.message,
-          );
-
-          final temperature = parseTemperature(payload);
-
-          if (temperature != null && !_temperatureController.isClosed) {
-            _temperatureController.add(temperature);
-          }
-        }
-      });
-
-      // Підписуємося на повідомлення датчика.
       final subscription = client.subscribe(topic, MqttQos.atMostOnce);
 
       if (subscription == null) {
@@ -152,7 +112,13 @@ class MqttTemperatureService {
     }
   }
 
-  // Коректно звільняємо ресурси.
+  void _receiveMessages(List<MqttReceivedMessage<MqttMessage>> messages) {
+    if (_disposed) return;
+    for (final temperature in mqttTemperatures(messages, topic)) {
+      _temperatureController.add(temperature);
+    }
+  }
+
   Future<void> dispose() async {
     if (_disposed) return;
 

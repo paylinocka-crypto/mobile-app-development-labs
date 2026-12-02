@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lab_02/services/mqtt_temperature_service.dart';
+import 'package:lab_02/widgets/mqtt_temperature_details.dart';
 
 class MqttTemperatureCard extends StatefulWidget {
   const MqttTemperatureCard({super.key});
@@ -23,7 +24,6 @@ class _MqttTemperatureCardState extends State<MqttTemperatureCard> {
 
     _service = MqttTemperatureService();
 
-    // Отримуємо нові значення температури.
     _temperatureSubscription = _service.temperatures.listen((value) {
       if (!mounted) return;
 
@@ -66,10 +66,8 @@ class _MqttTemperatureCardState extends State<MqttTemperatureCard> {
 
   @override
   void dispose() {
-    // Зупиняємо прослуховування потоку.
     unawaited(_temperatureSubscription.cancel());
 
-    // Закриваємо MQTT-з'єднання.
     unawaited(_service.dispose());
 
     super.dispose();
@@ -83,7 +81,6 @@ class _MqttTemperatureCardState extends State<MqttTemperatureCard> {
       valueListenable: _service.status,
       builder: (context, status, child) {
         final isConnected = status == TemperatureConnectionStatus.connected;
-
         final isConnecting = status == TemperatureConnectionStatus.connecting;
 
         return Card(
@@ -119,38 +116,7 @@ class _MqttTemperatureCardState extends State<MqttTemperatureCard> {
 
                 const SizedBox(height: 20),
 
-                Center(
-                  child: Text(
-                    _temperature == null
-                        ? '-- °C'
-                        : '${_temperature!.toStringAsFixed(1)} °C',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                Text(
-                  _temperature == null
-                      ? 'Очікування даних від датчика'
-                      : 'Останнє отримане значення',
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 16),
-
-                Text(
-                  'Брокер: ${MqttTemperatureService.host}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Топік: ${MqttTemperatureService.topic}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                MqttTemperatureDetails(temperature: _temperature),
 
                 if (_error != null) ...[
                   const SizedBox(height: 12),

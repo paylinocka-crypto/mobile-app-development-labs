@@ -20,28 +20,24 @@ class LocalWorkoutRepository implements WorkoutRepository {
       return [];
     }
 
-    final decoded = jsonDecode(stored) as List<dynamic>;
-
+    final Object? decoded = jsonDecode(stored);
+    if (decoded is! List<Object?>) {
+      throw const FormatException('Invalid local workout list');
+    }
     return decoded.map((item) {
-      final data = item as Map<String, dynamic>;
-
-      return Workout(
-        id: data['id'] as String,
-        title: data['title'] as String,
-        reason: data['reason'] as String,
-      );
+      if (item case {
+        'id': final String id,
+        'title': final String title,
+        'reason': final String reason,
+      }) {
+        return Workout(id: id, title: title, reason: reason);
+      }
+      throw const FormatException('Invalid local workout fields');
     }).toList();
   }
 
   Future<void> _save(String userId, List<Workout> workouts) async {
-    final data = workouts.map((workout) {
-      return {
-        'id': workout.id,
-        'title': workout.title,
-        'reason': workout.reason,
-      };
-    }).toList();
-
+    final data = workouts.map((workout) => workout.toJson()).toList();
     await _prefs.setString(_key(userId), jsonEncode(data));
   }
 
