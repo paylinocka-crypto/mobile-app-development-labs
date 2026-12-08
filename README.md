@@ -1,17 +1,86 @@
-# lab_02
+# SmartFit Weather
 
-A new Flutter project.
+Навчальний Flutter-застосунок українською мовою для планування тренувань і перегляду температури з MQTT-датчика. У ЛР №5 список «Мої тренування» працює з REST API, а останні синхронізовані дані доступні після перезапуску без мережі.
 
-## Getting Started
+- [Звіт і матриця приймання](docs/lab05.md)
+- [Сценарій відеодемонстрації](docs/lab05-demo.md)
+- [Підготовка до захисту](docs/lab05-defense.md)
+- [Таблиця фізичних рядків](docs/lab05-loc.md)
+- [Методичка викладача](https://github.com/Berezhnyj/mobile-app-development-labs/blob/lab-05/README.md)
 
-This project is a starting point for a Flutter application.
+## Запуск у Windows
 
-A few resources to get you started if this is your first Flutter project:
+Запустіть сервер у першому терміналі PowerShell з кореня проєкту.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```powershell
+py -m venv backend/.venv
+& .\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+& .\backend\.venv\Scripts\python.exe -m flask --app backend.app run --host 127.0.0.1 --port 5000
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Після запуску емулятора виконайте команди в другому терміналі.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:5000/health
+flutter pub get
+flutter devices
+flutter run -d emulator-5554 --dart-define=API_BASE_URL=http://10.0.2.2:5000
+```
+
+Очікувана відповідь перевірки сервера — `{"status":"ok"}`. Адресу API можна змінити через `--dart-define`. Початкове значення визначене в `lib/data/workout_api_config.dart`. У debug-збірці Android HTTP дозволений для адреси хоста емулятора `10.0.2.2`. Перевірка виконання ЛР №5 орієнтована на Android. Для web і настільних платформ без плагіна sqflite ініціалізація залишає локальний репозиторій.
+
+## Структура і дані
+
+| Каталог | Призначення |
+|---|---|
+| `lib/domain/` | Моделі, валідація та контракти репозиторіїв |
+| `lib/data/` | HTTP-клієнт, локальний кеш, авторизація й перенесення старих записів |
+| `lib/screens/`, `lib/widgets/` | Екрани, захист маршрутів, форми та стани списку |
+| `lib/services/` | Моніторинг мережі й MQTT |
+| `backend/` | Flask, серверна SQLite та тести API |
+| `test/`, `scripts/`, `.github/workflows/` | Flutter-тести, аудит розміру файлів і CI |
+
+Flutter використовує `http`, `sqflite`, Flutter Secure Storage, `connectivity_plus` і `mqtt_client`. Python використовує Flask і стандартний `sqlite3`. У `lib/main.dart` застосунок передає екранам реалізації через конструктори. Створені застосунком HTTP-клієнт і SQLite-кеш мають спільний час життя з кореневим віджетом. `LocalWorkoutRepository` збережений для локальної роботи та зчитування попередніх записів.
+
+## REST API
+
+| Метод | Шлях | Результат |
+|---|---|---|
+| GET | `/health` | 200 і стан сервера |
+| GET | `/api/users/{userId}/workouts` | 200 і масив тренувань, зокрема `[]` |
+| POST | `/api/users/{userId}/workouts` | 201 і створене тренування |
+| PUT | `/api/users/{userId}/workouts/{workoutId}` | 200 і оновлене тренування |
+| DELETE | `/api/users/{userId}/workouts/{workoutId}` | 204 із порожнім тілом |
+
+Тренування має формат `{"id":"run-1","title":"Ранковий біг","reason":"Розминка"}`. Усі три поля — рядки. Помилки API мають формат `{"error":{"status":404,"message":"Workout not found."}}`. За замовчуванням серверна база створюється в `backend/instance/workouts.sqlite3`. Змінна `SMARTFIT_DATABASE` дозволяє вибрати інший файл. Первинний ключ — пара `(user_id, id)`.
+
+## Синхронізація, кеш та профіль
+
+1. Репозиторій виконує HTTP GET і перевіряє весь масив, включно з полями й унікальністю ID.
+2. Він атомарно записує тренування й час синхронізації в SQLite. Якщо запис кешу не вдався, список із сервера показується з повідомленням про збій збереження.
+3. При тайм-ауті, транспортній помилці, 429, 5xx або некоректній відповіді репозиторій читає копію поточного користувача. Порожня синхронізована копія вважається коректною. Відсутність і сервера, і копії показує помилку з кнопкою повтору. Статуси 401 і 403 мають окремі повідомлення.
+4. Створення, редагування та видалення проходять через REST. Репозиторій змінює кеш після підтвердження сервером. Список можна оновити кнопкою після відновлення мережі.
+5. `FutureBuilder` у `WorkoutCollectionView` відображає очікування, список, порожній стан, позначку копії або помилку. `WorkoutManager` зберігає Future між перебудовами та замінює його при оновленні, завершенні CRUD або зміні користувача чи репозиторію.
+
+Для кожного користувача попередні записи `workouts_$userId` із SharedPreferences імпортуються під час першої успішної синхронізації. Серверні записи зі збіжними ID зберігаються. Ознака завершення записується після перевірки всіх ID на сервері, початкові дані залишаються у SharedPreferences. До завершення імпорту, якщо немає копії SQLite й сервер недоступний, доступні локальні тренування цього ж користувача.
+
+Профіль та ідентифікатор сесії зберігаються у Flutter Secure Storage. Відновлення сесії, профіль і вихід працюють незалежно від REST API. MQTT продовжує працювати окремо з ручним підключенням. Попередження про відсутність мережі відображає стан мережевих інтерфейсів.
+
+## Перевірки
+
+```powershell
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test --coverage
+& .\backend\.venv\Scripts\python.exe -m unittest discover -s backend -v
+py scripts/check_loc.py
+py scripts/check_loc.py --table
+flutter build apk --debug
+```
+
+Початкова версія ЛР №4 пройшла 51 Flutter-тест. ЛР №5 пройшла 86 Flutter-тестів і 12 backend-тестів. Аналізатор не виявив проблем. На Android підтверджено CRUD, відновлення локальної сесії та кешу після офлайн-перезапуску й синхронізацію після повернення мережі. [Звіт](docs/lab05.md) · [Сценарій демонстрації](docs/lab05-demo.md)
+
+## Межі навчальної конфігурації
+
+Локальний Flask-сервер прив’язаний до `127.0.0.1`. API отримує лише непрозорий `userId` і поля тренувань. Ідентифікатор розділяє записи, а серверна автентифікація користувачів у цьому API відсутня. Публічне розгортання потребує HTTPS та перевірки прав доступу на сервері. Навчальний MQTT використовує публічний HiveMQ без TLS. Для демонстрації використовуйте вигадані дані. Офлайн доступний перегляд, а редагування потребує зв’язку з API.

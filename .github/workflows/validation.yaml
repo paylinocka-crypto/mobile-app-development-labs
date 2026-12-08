@@ -33,3 +33,19 @@ jobs:
 
       - name: Run tests
         run: flutter test
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements.txt
+
+      - name: Run backend tests
+        run: python -m unittest discover -s backend -v
+
+      - name: Validate authored source file length
+        run: python scripts/check_loc.py

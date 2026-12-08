@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:lab_02/data/network_aware_auth_repository.dart';
 import 'package:lab_02/domain/repositories/auth_repository.dart';
-import 'package:lab_02/domain/validators/auth_validator.dart';
-import 'package:lab_02/widgets/app_button.dart';
-import 'package:lab_02/widgets/app_text_field.dart';
+import 'package:lab_02/widgets/login_form_content.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({required this.authRepository, super.key});
@@ -97,64 +95,12 @@ class _LoginScreenState extends State<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 450),
               child: Form(
                 key: _formKey,
-                child: Column(
-                  children: [
-                    const Icon(Icons.fitness_center, size: 72),
-                    const SizedBox(height: 16),
-                    Text(
-                      'SmartFit Weather',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Плануй тренування '
-                      'відповідно до погоди',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 32),
-
-                    AppTextField(
-                      label: 'Електронна пошта',
-                      controller: _emailController,
-                      validator: AuthValidator.validateEmail,
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    AppTextField(
-                      label: 'Пароль',
-                      controller: _passwordController,
-                      validator: AuthValidator.validatePassword,
-                      obscureText: true,
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    if (_errorMessage != null)
-                      Text(
-                        _errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-
-                    const SizedBox(height: 24),
-
-                    if (_isLoading)
-                      const CircularProgressIndicator()
-                    else
-                      AppButton(text: 'Увійти', onPressed: _signIn),
-
-                    const SizedBox(height: 12),
-
-                    TextButton(
-                      onPressed: _isLoading
-                          ? null
-                          : () => Navigator.pushNamed(context, '/register'),
-                      child: const Text('Немає акаунта? Зареєструватися'),
-                    ),
-                  ],
+                child: LoginFormContent(
+                  email: _emailController,
+                  password: _passwordController,
+                  loading: _isLoading,
+                  onSignIn: _signIn,
+                  error: _errorMessage,
                 ),
               ),
             ),

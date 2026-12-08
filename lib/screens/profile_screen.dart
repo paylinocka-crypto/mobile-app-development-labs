@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lab_02/domain/models/app_user.dart';
 import 'package:lab_02/domain/repositories/auth_repository.dart';
+import 'package:lab_02/widgets/profile_details.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({required this.authRepository, super.key});
@@ -79,8 +80,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('Мій профіль')),
       body: SafeArea(
@@ -124,81 +123,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               );
             }
 
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 500),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 12),
-                      CircleAvatar(
-                        radius: 43,
-                        backgroundColor: colors.primaryContainer,
-                        child: Icon(
-                          Icons.person,
-                          size: 48,
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        user.name,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        user.email,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 24),
-                      Card(
-                        child: Column(
-                          children: [
-                            ListTile(
-                              leading: const Icon(Icons.badge_outlined),
-                              title: const Text('Імʼя'),
-                              subtitle: Text(user.name),
-                            ),
-                            const Divider(height: 1),
-                            ListTile(
-                              leading: const Icon(Icons.email_outlined),
-                              title: const Text('Електронна пошта'),
-                              subtitle: Text(user.email),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      if (_error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            _error!,
-                            style: TextStyle(color: colors.error),
-                          ),
-                        ),
-                      OutlinedButton.icon(
-                        onPressed: _loggingOut ? null : _logout,
-                        icon: _loggingOut
-                            ? const SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.logout),
-                        label: const Text('Вийти з акаунта'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            return ProfileDetails(
+              user: user,
+              loggingOut: _loggingOut,
+              onLogout: _logout,
+              error: _error,
             );
           },
         ),

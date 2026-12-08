@@ -1,0 +1,95 @@
+# Аудит фізичних рядків
+
+Максимум 149 рядків на файл. Команда для відтворення — `py scripts/check_loc.py --table`.
+
+| Файл | Фізичні рядки |
+|---|---:|
+| `.github/workflows/validation.yaml` | 51 |
+| `analysis_options.yaml` | 49 |
+| `android/app/build.gradle.kts` | 49 |
+| `android/app/src/debug/AndroidManifest.xml` | 8 |
+| `android/app/src/debug/res/xml/network_security_config.xml` | 6 |
+| `android/app/src/main/AndroidManifest.xml` | 43 |
+| `android/app/src/main/kotlin/com/example/lab_02/MainActivity.kt` | 5 |
+| `android/build.gradle.kts` | 24 |
+| `android/gradle.properties` | 8 |
+| `android/settings.gradle.kts` | 26 |
+| `backend/app.py` | 40 |
+| `backend/db.py` | 33 |
+| `backend/requirements.txt` | 8 |
+| `backend/test_api.py` | 113 |
+| `backend/workouts.py` | 88 |
+| `lib/data/legacy_workout_import.dart` | 45 |
+| `lib/data/local_auth_repository.dart` | 149 |
+| `lib/data/local_workout_repository.dart` | 75 |
+| `lib/data/network_aware_auth_repository.dart` | 67 |
+| `lib/data/password_hasher.dart` | 46 |
+| `lib/data/remote_workout_repository.dart` | 142 |
+| `lib/data/sqlite_workout_cache.dart` | 117 |
+| `lib/data/workout_api.dart` | 149 |
+| `lib/data/workout_api_config.dart` | 20 |
+| `lib/data/workout_cache.dart` | 14 |
+| `lib/data/workout_runtime.dart` | 28 |
+| `lib/domain/models/app_user.dart` | 7 |
+| `lib/domain/models/workout.dart` | 36 |
+| `lib/domain/models/workout_collection.dart` | 17 |
+| `lib/domain/models/workout_failure.dart` | 55 |
+| `lib/domain/repositories/auth_repository.dart` | 15 |
+| `lib/domain/repositories/workout_repository.dart` | 18 |
+| `lib/domain/validators/auth_validator.dart` | 67 |
+| `lib/main.dart` | 95 |
+| `lib/screens/dashboard_screen.dart` | 136 |
+| `lib/screens/login_screen.dart` | 112 |
+| `lib/screens/profile_screen.dart` | 137 |
+| `lib/screens/registration_screen.dart` | 145 |
+| `lib/screens/workout_screen.dart` | 49 |
+| `lib/services/mqtt_temperature_service.dart` | 136 |
+| `lib/services/network_status_service.dart` | 91 |
+| `lib/services/temperature_payload.dart` | 34 |
+| `lib/widgets/app_button.dart` | 22 |
+| `lib/widgets/app_text_field.dart` | 29 |
+| `lib/widgets/dashboard_overview.dart` | 99 |
+| `lib/widgets/login_form_content.dart` | 82 |
+| `lib/widgets/mqtt_temperature_card.dart` | 148 |
+| `lib/widgets/mqtt_temperature_details.dart` | 48 |
+| `lib/widgets/network_warning_banner.dart` | 82 |
+| `lib/widgets/profile_details.dart` | 93 |
+| `lib/widgets/registration_password_fields.dart` | 34 |
+| `lib/widgets/session_guard.dart` | 89 |
+| `lib/widgets/weather_card.dart` | 49 |
+| `lib/widgets/workout_card.dart` | 39 |
+| `lib/widgets/workout_collection_view.dart` | 111 |
+| `lib/widgets/workout_delete_dialog.dart` | 21 |
+| `lib/widgets/workout_empty_state.dart` | 33 |
+| `lib/widgets/workout_form_dialog.dart` | 147 |
+| `lib/widgets/workout_form_fields.dart` | 66 |
+| `lib/widgets/workout_list_item.dart` | 85 |
+| `lib/widgets/workout_manager.dart` | 149 |
+| `pubspec.yaml` | 98 |
+| `scripts/check_loc.py` | 68 |
+| `test/auth_validator_test.dart` | 45 |
+| `test/legacy_workout_import_test.dart` | 92 |
+| `test/local_auth_repository_test.dart` | 126 |
+| `test/local_workout_repository_test.dart` | 121 |
+| `test/mqtt_temperature_service_test.dart` | 36 |
+| `test/network_aware_auth_repository_test.dart` | 113 |
+| `test/network_status_service_test.dart` | 46 |
+| `test/network_warning_banner_test.dart` | 65 |
+| `test/offline_profile_widget_test.dart` | 49 |
+| `test/remote_workout_repository_test.dart` | 148 |
+| `test/session_guard_widget_test.dart` | 142 |
+| `test/sqlite_workout_cache_test.dart` | 65 |
+| `test/support/navigation_fixture.dart` | 131 |
+| `test/support/network_auth_fake.dart` | 46 |
+| `test/support/session_guard_fixture.dart` | 74 |
+| `test/support/workout_api_fixture.dart` | 24 |
+| `test/support/workout_cache_fixture.dart` | 39 |
+| `test/support/workout_manager_fixture.dart` | 53 |
+| `test/support/workout_server_fixture.dart` | 56 |
+| `test/widget_test.dart` | 83 |
+| `test/workout_api_test.dart` | 147 |
+| `test/workout_collection_widget_test.dart` | 122 |
+| `test/workout_manager_widget_test.dart` | 108 |
+| `test/workout_model_test.dart` | 35 |
+
+Files: 87. Maximum: 149/149. Violations: 0.
