@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lab_02/domain/models/workout.dart';
 import 'package:lab_02/domain/models/workout_collection.dart';
 import 'package:lab_02/domain/models/workout_failure.dart';
 import 'package:lab_02/domain/repositories/workout_repository.dart';
+import 'package:lab_02/logic/workouts/workout_cubit.dart';
 import 'package:lab_02/widgets/workout_manager.dart';
 
 void main() {
@@ -91,7 +93,11 @@ Future<void> openManager(
 ) => tester.pumpWidget(
   MaterialApp(
     home: Scaffold(
-      body: WorkoutManager(repository: repository, userId: userId),
+      body: BlocProvider(
+        key: ValueKey((repository, userId)),
+        create: (_) => WorkoutCubit(repository)..selectUser(userId),
+        child: const WorkoutManager(),
+      ),
     ),
   ),
 );

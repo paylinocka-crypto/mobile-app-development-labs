@@ -1,95 +1,78 @@
-import 'package:flutter/foundation.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-
-import 'package:lab_02/data/local_auth_repository.dart';
-import 'package:lab_02/data/local_workout_repository.dart';
-import 'package:lab_02/data/network_aware_auth_repository.dart';
-import 'package:lab_02/data/workout_runtime.dart';
-
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:lab_02/app/app_dependencies.dart';
+import 'package:lab_02/app/app_routes.dart';
 import 'package:lab_02/domain/repositories/auth_repository.dart';
 import 'package:lab_02/domain/repositories/workout_repository.dart';
-
-import 'package:lab_02/screens/dashboard_screen.dart';
-import 'package:lab_02/screens/login_screen.dart';
-import 'package:lab_02/screens/profile_screen.dart';
-import 'package:lab_02/screens/registration_screen.dart';
-import 'package:lab_02/screens/workout_screen.dart';
-import 'package:lab_02/widgets/session_guard.dart';
+import 'package:lab_02/logic/auth/auth_cubit.dart';
+import 'package:lab_02/logic/auth/auth_state.dart';
+import 'package:lab_02/logic/mqtt/mqtt_cubit.dart';
+import 'package:lab_02/logic/network/network_cubit.dart';
+import 'package:lab_02/logic/workouts/workout_cubit.dart';
+import 'package:lab_02/services/mqtt_temperature_service.dart';
+import 'package:lab_02/services/network_status_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const SmartFitApp());
 }
 
-class SmartFitApp extends StatefulWidget {
-  const SmartFitApp({this.authRepository, this.workoutRepository, super.key});
+class SmartFitApp extends StatelessWidget {
+  const SmartFitApp({
+    this.authRepository,
+    this.workoutRepository,
+    this.networkService,
+    this.mqttService,
+    super.key,
+  });
 
   final AuthRepository? authRepository;
   final WorkoutRepository? workoutRepository;
+  final NetworkStatusService? networkService;
+  final MqttTemperatureService? mqttService;
 
   @override
-  State<SmartFitApp> createState() => _SmartFitAppState();
-}
-
-class _SmartFitAppState extends State<SmartFitApp> {
-  late final AuthRepository _localAuth = NetworkAwareAuthRepository(
-    delegate: LocalAuthRepository(),
-  );
-  late final WorkoutRepository _localWorkouts = LocalWorkoutRepository();
-  WorkoutRuntime? _runtime;
-
-  WorkoutRepository _defaultWorkouts() {
-    if (kIsWeb ||
-        !const {
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-          TargetPlatform.macOS,
-        }.contains(defaultTargetPlatform)) {
-      return _localWorkouts;
-    }
-    return (_runtime ??= WorkoutRuntime()).repository;
-  }
-
-  @override
-  void dispose() {
-    _runtime?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = widget.authRepository ?? _localAuth;
-    final workouts = widget.workoutRepository ?? _defaultWorkouts();
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'SmartFit Weather',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-        useMaterial3: true,
+  Widget build(BuildContext context) => RepositoryProvider<AppDependencies>(
+    key: ValueKey((
+      authRepository,
+      workoutRepository,
+      networkService,
+      mqttService,
+    )),
+    create: (_) => AppDependencies(
+      authRepository: authRepository,
+      workoutRepository: workoutRepository,
+      networkService: networkService,
+      mqttService: mqttService,
+    ),
+    dispose: (dependencies) => unawaited(dependencies.close()),
+    child: MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (context) =>
+              AuthCubit(context.read<AppDependencies>().auth)..restore(),
+        ),
+        BlocProvider(
+          create: (context) =>
+              WorkoutCubit(context.read<AppDependencies>().workouts),
+        ),
+        BlocProvider(
+          create: (context) =>
+              NetworkCubit(context.read<AppDependencies>().network),
+        ),
+        BlocProvider(
+          create: (context) => MqttCubit(context.read<AppDependencies>().mqtt),
+        ),
+      ],
+      child: BlocListener<AuthCubit, AuthState>(
+        listenWhen: (before, after) => before.user?.id != after.user?.id,
+        listener: (context, state) {
+          unawaited(context.read<WorkoutCubit>().selectUser(state.user?.id));
+        },
+        child: const AppRoutes(),
       ),
-
-      // ЛР4: спочатку перевіряємо збережену сесію.
-      initialRoute: '/dashboard',
-
-      routes: {
-        '/login': (context) => LoginScreen(authRepository: auth),
-        '/register': (context) => RegistrationScreen(authRepository: auth),
-        '/dashboard': (context) => SessionGuard(
-          authRepository: auth,
-          builder: (context) => DashboardScreen(
-            authRepository: auth,
-            workoutRepository: workouts,
-          ),
-        ),
-        '/workouts': (context) => SessionGuard(
-          authRepository: auth,
-          builder: (context) => const WorkoutScreen(),
-        ),
-        '/profile': (context) => SessionGuard(
-          authRepository: auth,
-          builder: (context) => ProfileScreen(authRepository: auth),
-        ),
-      },
-    );
-  }
+    ),
+  );
 }

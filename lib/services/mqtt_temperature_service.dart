@@ -1,136 +1,98 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:lab_02/domain/models/mqtt_sensor.dart';
 import 'package:lab_02/services/temperature_payload.dart';
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 
-// Стани підключення до MQTT-брокера.
-enum TemperatureConnectionStatus { disconnected, connecting, connected, error }
-
 class MqttTemperatureService {
-  // Публічний брокер HiveMQ.
-  static const String host = 'broker.hivemq.com';
-  static const int port = 1883;
+  MqttTemperatureService(this.sensor);
 
-  // Топік для нашого навчального датчика.
-  static const String topic = 'smartfit/lab04/demo-4f7b93/temperature';
-
-  final StreamController<double> _temperatureController =
-      StreamController<double>.broadcast();
-
-  final ValueNotifier<TemperatureConnectionStatus> status = ValueNotifier(
-    TemperatureConnectionStatus.disconnected,
-  );
+  final MqttSensor sensor;
+  final _temperatures = StreamController<double>.broadcast();
+  final _statuses = StreamController<TemperatureConnectionStatus>.broadcast();
 
   MqttServerClient? _client;
-
-  StreamSubscription<List<MqttReceivedMessage<MqttMessage>>>?
-  _messageSubscription;
-
+  StreamSubscription<List<MqttReceivedMessage<MqttMessage>>>? _messages;
+  var _status = TemperatureConnectionStatus.disconnected;
   bool _disposed = false;
 
-  // Потік отриманих значень температури.
-  Stream<double> get temperatures => _temperatureController.stream;
+  TemperatureConnectionStatus get status => _status;
+  Stream<TemperatureConnectionStatus> get statuses => _statuses.stream;
+  Stream<double> get temperatures => _temperatures.stream;
 
   static double? parseTemperature(String payload) =>
       parseTemperaturePayload(payload);
 
-  // Підключення до MQTT-брокера.
   Future<void> connect() async {
-    if (_disposed) {
-      throw StateError('MQTT-сервіс уже закрито');
-    }
-
-    if (status.value == TemperatureConnectionStatus.connecting ||
-        status.value == TemperatureConnectionStatus.connected) {
+    if (_disposed) throw StateError('MQTT-сервіс уже закрито');
+    if (_status == TemperatureConnectionStatus.connecting ||
+        _status == TemperatureConnectionStatus.connected) {
       return;
     }
-
-    status.value = TemperatureConnectionStatus.connecting;
-
+    _publish(TemperatureConnectionStatus.connecting);
     final clientId = 'smartfit_${DateTime.now().microsecondsSinceEpoch}';
-
-    final client = MqttServerClient(host, clientId)
-      ..port = port
+    final client = MqttServerClient(sensor.host, clientId)
+      ..port = sensor.port
       ..keepAlivePeriod = 20
-      ..logging(on: false);
-
+      ..logging(on: false)
+      ..setProtocolV311()
+      ..connectionMessage = MqttConnectMessage()
+          .withClientIdentifier(clientId)
+          .startClean();
     _client = client;
-
-    client.setProtocolV311();
-
-    client.connectionMessage = MqttConnectMessage()
-        .withClientIdentifier(clientId)
-        .startClean();
-
     client.onDisconnected = () {
-      if (!_disposed && status.value != TemperatureConnectionStatus.error) {
-        status.value = TemperatureConnectionStatus.disconnected;
+      if (_client == client &&
+          _status == TemperatureConnectionStatus.connected) {
+        unawaited(_messages?.cancel());
+        _messages = null;
+        _client = null;
+        _publish(TemperatureConnectionStatus.disconnected);
       }
     };
 
     try {
       await client.connect().timeout(const Duration(seconds: 12));
-
       if (_disposed) {
         client.disconnect();
         return;
       }
-
-      if (client.connectionStatus?.state != MqttConnectionState.connected) {
+      final updates = client.updates;
+      if (client.connectionStatus?.state != MqttConnectionState.connected ||
+          updates == null ||
+          client.subscribe(sensor.topic, MqttQos.atMostOnce) == null) {
         throw StateError('Не вдалося підключитися до MQTT');
       }
-
-      final updates = client.updates;
-
-      if (updates == null) {
-        throw StateError('Потік MQTT-повідомлень недоступний');
-      }
-
-      // Слухаємо повідомлення від брокера.
-      _messageSubscription = updates.listen(_receiveMessages);
-
-      final subscription = client.subscribe(topic, MqttQos.atMostOnce);
-
-      if (subscription == null) {
-        throw StateError('Не вдалося підписатися на топік');
-      }
-
-      status.value = TemperatureConnectionStatus.connected;
+      _messages = updates.listen((messages) {
+        if (_disposed || _client != client) return;
+        for (final temperature in mqttTemperatures(messages, sensor.topic)) {
+          _temperatures.add(temperature);
+        }
+      });
+      _publish(TemperatureConnectionStatus.connected);
     } catch (_) {
-      await _messageSubscription?.cancel();
-      _messageSubscription = null;
-
+      await _messages?.cancel();
+      _messages = null;
+      _client = null;
       client.disconnect();
-
-      if (!_disposed) {
-        status.value = TemperatureConnectionStatus.error;
-      }
-
+      _publish(TemperatureConnectionStatus.error);
       rethrow;
     }
   }
 
-  void _receiveMessages(List<MqttReceivedMessage<MqttMessage>> messages) {
-    if (_disposed) return;
-    for (final temperature in mqttTemperatures(messages, topic)) {
-      _temperatureController.add(temperature);
-    }
+  void _publish(TemperatureConnectionStatus status) {
+    if (_disposed || _status == status) return;
+    _status = status;
+    _statuses.add(status);
   }
 
   Future<void> dispose() async {
     if (_disposed) return;
-
     _disposed = true;
-
-    await _messageSubscription?.cancel();
-    _messageSubscription = null;
-
+    await _messages?.cancel();
+    _messages = null;
     _client?.disconnect();
     _client = null;
-
-    await _temperatureController.close();
-    status.dispose();
+    await Future.wait([_temperatures.close(), _statuses.close()]);
   }
 }

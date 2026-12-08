@@ -33,4 +33,14 @@ class Workout {
       reason: reason ?? this.reason,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Workout &&
+      id == other.id &&
+      title == other.title &&
+      reason == other.reason;
+
+  @override
+  int get hashCode => Object.hash(id, title, reason);
 }

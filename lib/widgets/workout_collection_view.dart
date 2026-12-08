@@ -1,50 +1,39 @@
 import 'package:flutter/material.dart';
 import 'package:lab_02/domain/models/workout.dart';
 import 'package:lab_02/domain/models/workout_collection.dart';
-import 'package:lab_02/domain/models/workout_failure.dart';
+import 'package:lab_02/logic/workouts/workout_state.dart';
 import 'package:lab_02/widgets/workout_empty_state.dart';
 import 'package:lab_02/widgets/workout_list_item.dart';
 
-String workoutErrorMessage(Object? error, String fallback) => switch (error) {
-  WorkoutFailure(:final message) => message,
-  WorkoutSyncFailure(:final message) => message,
-  _ => fallback,
-};
-
 class WorkoutCollectionView extends StatelessWidget {
   const WorkoutCollectionView({
-    required this.future,
+    required this.state,
     required this.onRefresh,
     required this.onEdit,
     required this.onDelete,
     super.key,
   });
 
-  final Future<WorkoutCollection> future;
+  final WorkoutState state;
   final VoidCallback? onRefresh;
   final ValueChanged<Workout>? onEdit;
   final ValueChanged<Workout>? onDelete;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<WorkoutCollection>(
-    future: future,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
+  Widget build(BuildContext context) {
+    switch (state.phase) {
+      case WorkoutPhase.initial:
+      case WorkoutPhase.loading:
         return const Padding(
           padding: EdgeInsets.all(24),
           child: Center(child: CircularProgressIndicator()),
         );
-      }
-      final data = snapshot.data;
-      if (data == null) {
+      case WorkoutPhase.error:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              workoutErrorMessage(
-                snapshot.error,
-                'Не вдалося завантажити тренування.',
-              ),
+              state.error!,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
             TextButton(
@@ -53,28 +42,30 @@ class WorkoutCollectionView extends StatelessWidget {
             ),
           ],
         );
-      }
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (data.source == WorkoutSource.cache)
-            const Text('Показано збережену копію тренувань.')
-          else if (data.source == WorkoutSource.legacy)
-            const Text('Показано локальні тренування. Очікується перенесення.'),
-          if (data.warning != null) Text(data.warning!),
-          if (data.workouts.isEmpty)
-            const WorkoutEmptyState()
-          else
-            for (final workout in data.workouts)
-              WorkoutListItem(
-                workout: workout,
-                onEdit: onEdit == null ? null : () => onEdit!(workout),
-                onDelete: onDelete == null ? null : () => onDelete!(workout),
+      case WorkoutPhase.loaded:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.source == WorkoutSource.cache)
+              const Text('Показано збережену копію тренувань.')
+            else if (state.source == WorkoutSource.legacy)
+              const Text(
+                'Показано локальні тренування. Очікується перенесення.',
               ),
-        ],
-      );
-    },
-  );
+            if (state.warning case final warning?) Text(warning),
+            if (state.workouts.isEmpty)
+              const WorkoutEmptyState()
+            else
+              for (final workout in state.workouts)
+                WorkoutListItem(
+                  workout: workout,
+                  onEdit: onEdit == null ? null : () => onEdit!(workout),
+                  onDelete: onDelete == null ? null : () => onDelete!(workout),
+                ),
+          ],
+        );
+    }
+  }
 }
 
 class WorkoutManagerHeader extends StatelessWidget {
