@@ -1,32 +1,15 @@
 import 'package:lab_02/domain/models/app_user.dart';
 import 'package:lab_02/domain/repositories/auth_repository.dart';
-import 'package:lab_02/services/network_status_service.dart';
-
-// Помилка під час спроби входу без мережі.
-class OfflineLoginException implements Exception {
-  const OfflineLoginException();
-}
 
 // Репозиторій, який перевіряє мережу перед авторизацією.
 class NetworkAwareAuthRepository implements AuthRepository {
   NetworkAwareAuthRepository({
     required this.delegate,
-    Future<bool?> Function()? checkNetwork,
-  }) : _checkNetwork = checkNetwork ?? _checkCurrentNetwork;
+    required this.checkNetwork,
+  });
 
   final AuthRepository delegate;
-  final Future<bool?> Function() _checkNetwork;
-
-  // Перевірка поточного стану мережі.
-  static Future<bool?> _checkCurrentNetwork() async {
-    final service = NetworkStatusService();
-
-    try {
-      return await service.refresh();
-    } finally {
-      await service.dispose();
-    }
-  }
+  final Future<bool?> Function() checkNetwork;
 
   // Реєстрація через основний репозиторій.
   @override
@@ -44,7 +27,7 @@ class NetworkAwareAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    final isConnected = await _checkNetwork();
+    final isConnected = await checkNetwork();
 
     if (isConnected != true) {
       throw const OfflineLoginException();

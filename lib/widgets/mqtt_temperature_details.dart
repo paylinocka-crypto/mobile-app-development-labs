@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:lab_02/services/mqtt_temperature_service.dart';
+import 'package:lab_02/domain/models/mqtt_sensor.dart';
 
 class MqttTemperatureDetails extends StatelessWidget {
-  const MqttTemperatureDetails({required this.temperature, super.key});
+  const MqttTemperatureDetails({
+    required this.temperature,
+    required this.sensor,
+    super.key,
+  });
 
   final double? temperature;
+  final MqttSensor sensor;
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +39,12 @@ class MqttTemperatureDetails extends StatelessWidget {
         const SizedBox(height: 16),
 
         Text(
-          'Брокер: ${MqttTemperatureService.host}',
+          'Брокер: ${sensor.host}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
         Text(
-          'Топік: ${MqttTemperatureService.topic}',
+          'Топік: ${sensor.topic}',
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ],

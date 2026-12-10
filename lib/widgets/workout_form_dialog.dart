@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lab_02/domain/models/workout.dart';
+import 'package:lab_02/widgets/form_controllers.dart';
 import 'package:lab_02/widgets/workout_form_fields.dart';
 
 class WorkoutInput {
@@ -9,55 +10,23 @@ class WorkoutInput {
   final String reason;
 }
 
-class WorkoutFormDialog extends StatefulWidget {
+class WorkoutFormDialog extends StatelessWidget {
   const WorkoutFormDialog({this.workout, super.key});
 
   final Workout? workout;
 
   @override
-  State<WorkoutFormDialog> createState() => _WorkoutFormDialogState();
-}
+  Widget build(BuildContext context) => FormControllers(
+    initialValues: [workout?.title ?? '', workout?.reason ?? ''],
+    builder: _buildDialog,
+  );
 
-class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
-  final _formKey = GlobalKey<FormState>();
-
-  late final TextEditingController _titleController;
-  late final TextEditingController _reasonController;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _titleController = TextEditingController(text: widget.workout?.title ?? '');
-
-    _reasonController = TextEditingController(
-      text: widget.workout?.reason ?? '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _titleController.dispose();
-    _reasonController.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    if (_formKey.currentState?.validate() != true) {
-      return;
-    }
-
-    Navigator.of(context).pop(
-      WorkoutInput(
-        title: _titleController.text.trim(),
-        reason: _reasonController.text.trim(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isEditing = widget.workout != null;
+  Widget _buildDialog(
+    BuildContext context,
+    GlobalKey<FormState> formKey,
+    List<TextEditingController> controllers,
+  ) {
+    final isEditing = workout != null;
     final colors = Theme.of(context).colorScheme;
 
     return Dialog(
@@ -68,7 +37,7 @@ class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Form(
-            key: _formKey,
+            key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,8 +79,8 @@ class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
                 ),
                 const SizedBox(height: 24),
                 WorkoutFormFields(
-                  title: _titleController,
-                  reason: _reasonController,
+                  title: controllers[0],
+                  reason: controllers[1],
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -127,7 +96,16 @@ class _WorkoutFormDialogState extends State<WorkoutFormDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: _save,
+                        onPressed: () {
+                          if (formKey.currentState?.validate() != true) return;
+                          Navigator.pop(
+                            context,
+                            WorkoutInput(
+                              title: controllers[0].text.trim(),
+                              reason: controllers[1].text.trim(),
+                            ),
+                          );
+                        },
                         icon: Icon(
                           isEditing ? Icons.check : Icons.add,
                           size: 18,

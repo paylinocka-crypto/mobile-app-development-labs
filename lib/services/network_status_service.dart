@@ -1,91 +1,72 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/foundation.dart';
 
 class NetworkStatusService {
   NetworkStatusService({Connectivity? connectivity})
     : _connectivity = connectivity ?? Connectivity();
 
   final Connectivity _connectivity;
-
-  // null — стан мережі поки невідомий.
-  // true — мережевий інтерфейс доступний.
-  // false — немає активного мережевого інтерфейсу.
-  final ValueNotifier<bool?> isConnected = ValueNotifier<bool?>(null);
-
+  final _changes = StreamController<bool?>.broadcast();
   StreamSubscription<List<ConnectivityResult>>? _subscription;
-
-  bool _disposed = false;
+  Future<bool?>? _refreshing;
+  bool? _current;
   bool _started = false;
+  bool _disposed = false;
+  int _revision = 0;
 
-  // Перевірка наявності мережевого підключення.
-  static bool hasNetworkInterface(List<ConnectivityResult> results) {
-    if (results.isEmpty) {
-      return false;
-    }
+  bool? get current => _current;
+  Stream<bool?> get changes => _changes.stream;
 
-    return results.any((result) => result != ConnectivityResult.none);
-  }
+  static bool hasNetworkInterface(List<ConnectivityResult> results) =>
+      results.any((result) => result != ConnectivityResult.none);
 
-  // Запуск моніторингу змін мережі.
   Future<void> start() async {
-    if (_disposed) {
-      throw StateError('Сервіс моніторингу мережі закритий');
-    }
-
-    if (_started) return;
-
+    if (_disposed || _started) return;
     _started = true;
-
-    _subscription = _connectivity.onConnectivityChanged.listen(
-      (results) {
-        if (_disposed) return;
-
-        isConnected.value = hasNetworkInterface(results);
-      },
-      onError: (Object error) {
-        if (_disposed) return;
-
-        isConnected.value = null;
-      },
-    );
-
+    try {
+      _subscription = _connectivity.onConnectivityChanged.listen(
+        (results) => _publish(hasNetworkInterface(results)),
+        onError: (Object error) => _publish(null),
+      );
+    } catch (_) {
+      _publish(null);
+    }
     await refresh();
   }
 
-  // Отримання поточного стану мережі.
-  Future<bool?> refresh() async {
-    if (_disposed) return null;
-
-    try {
-      final results = await _connectivity.checkConnectivity();
-
-      final connected = hasNetworkInterface(results);
-
-      if (!_disposed) {
-        isConnected.value = connected;
-      }
-
-      return connected;
-    } catch (_) {
-      if (!_disposed) {
-        isConnected.value = null;
-      }
-
-      return null;
-    }
+  Future<bool?> refresh() {
+    if (_disposed) return Future<bool?>.value();
+    return _refreshing ??= _check().whenComplete(() {
+      _refreshing = null;
+    });
   }
 
-  // Зупинка моніторингу та очищення ресурсів.
+  Future<bool?> _check() async {
+    final revision = _revision;
+    bool? result;
+    try {
+      result = hasNetworkInterface(await _connectivity.checkConnectivity());
+    } catch (_) {
+      result = null;
+    }
+    if (_disposed) return null;
+    if (revision == _revision) _publish(result);
+    return _current;
+  }
+
+  void _publish(bool? value) {
+    if (_disposed) return;
+    _revision++;
+    if (_current == value) return;
+    _current = value;
+    _changes.add(value);
+  }
+
   Future<void> dispose() async {
     if (_disposed) return;
-
     _disposed = true;
-
     await _subscription?.cancel();
-    _subscription = null;
-
-    isConnected.dispose();
+    await _changes.close();
   }
 }

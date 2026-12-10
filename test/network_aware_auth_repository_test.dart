@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lab_02/data/network_aware_auth_repository.dart';
+import 'package:lab_02/domain/repositories/auth_repository.dart';
+import 'package:lab_02/logic/auth/auth_cubit.dart';
 import 'package:lab_02/screens/login_screen.dart';
 
 import 'support/network_auth_fake.dart';
@@ -92,8 +95,12 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(home: LoginScreen(authRepository: repository)),
+        BlocProvider(
+          create: (_) => AuthCubit(repository)..restore(),
+          child: const MaterialApp(home: LoginScreen()),
+        ),
       );
+      await tester.pumpAndSettle();
 
       await tester.enterText(
         find.byType(TextFormField).at(0),

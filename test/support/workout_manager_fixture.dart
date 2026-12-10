@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lab_02/domain/models/workout.dart';
 import 'package:lab_02/domain/repositories/workout_repository.dart';
+import 'package:lab_02/logic/workouts/workout_cubit.dart';
 import 'package:lab_02/widgets/workout_manager.dart';
 
 class FakeWorkoutRepository implements WorkoutRepository {
@@ -42,8 +44,9 @@ Future<void> openManager(
   await tester.pumpWidget(
     MaterialApp(
       home: Scaffold(
-        body: SingleChildScrollView(
-          child: WorkoutManager(repository: repository, userId: 'user-1'),
+        body: BlocProvider(
+          create: (_) => WorkoutCubit(repository)..selectUser('user-1'),
+          child: const SingleChildScrollView(child: WorkoutManager()),
         ),
       ),
     ),
