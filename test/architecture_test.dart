@@ -14,6 +14,7 @@ const _owners = {
   'LocalWorkoutRepository': _composition,
   'NetworkStatusService': _composition,
   'MqttTemperatureService': _composition,
+  'FlashlightService': _composition,
   'WorkoutRuntime': _composition,
   'WorkoutApi': _runtime,
   'SqliteWorkoutCache': _runtime,
@@ -39,6 +40,7 @@ const _dataImports = {
   'package:connectivity_plus/',
   'package:flutter_secure_storage/',
   'package:mqtt_client/',
+  'package:my_flashlight_plugin/',
   'dart:io',
 };
 
@@ -127,6 +129,9 @@ class _ArchitectureAudit extends RecursiveAstVisitor<void> {
   }
 
   void _checkConstruction(String name) {
+    if (name == 'MethodChannel' || name == 'EventChannel') {
+      problems.add('$file constructs $name outside the plugin');
+    }
     final owner = _owners[name];
     if (owner != null) {
       constructions.update(name, (count) => count + 1, ifAbsent: () => 1);

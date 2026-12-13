@@ -8,9 +8,11 @@ import 'package:lab_02/domain/repositories/auth_repository.dart';
 import 'package:lab_02/domain/repositories/workout_repository.dart';
 import 'package:lab_02/logic/auth/auth_cubit.dart';
 import 'package:lab_02/logic/auth/auth_state.dart';
+import 'package:lab_02/logic/flashlight/flashlight_cubit.dart';
 import 'package:lab_02/logic/mqtt/mqtt_cubit.dart';
 import 'package:lab_02/logic/network/network_cubit.dart';
 import 'package:lab_02/logic/workouts/workout_cubit.dart';
+import 'package:lab_02/services/flashlight_service.dart';
 import 'package:lab_02/services/mqtt_temperature_service.dart';
 import 'package:lab_02/services/network_status_service.dart';
 
@@ -25,6 +27,7 @@ class SmartFitApp extends StatelessWidget {
     this.workoutRepository,
     this.networkService,
     this.mqttService,
+    this.flashlightService,
     super.key,
   });
 
@@ -32,6 +35,7 @@ class SmartFitApp extends StatelessWidget {
   final WorkoutRepository? workoutRepository;
   final NetworkStatusService? networkService;
   final MqttTemperatureService? mqttService;
+  final FlashlightService? flashlightService;
 
   @override
   Widget build(BuildContext context) => RepositoryProvider<AppDependencies>(
@@ -40,12 +44,14 @@ class SmartFitApp extends StatelessWidget {
       workoutRepository,
       networkService,
       mqttService,
+      flashlightService,
     )),
     create: (_) => AppDependencies(
       authRepository: authRepository,
       workoutRepository: workoutRepository,
       networkService: networkService,
       mqttService: mqttService,
+      flashlightService: flashlightService,
     ),
     dispose: (dependencies) => unawaited(dependencies.close()),
     child: MultiBlocProvider(
@@ -64,6 +70,10 @@ class SmartFitApp extends StatelessWidget {
         ),
         BlocProvider(
           create: (context) => MqttCubit(context.read<AppDependencies>().mqtt),
+        ),
+        BlocProvider(
+          create: (context) =>
+              FlashlightCubit(context.read<AppDependencies>().flashlight),
         ),
       ],
       child: BlocListener<AuthCubit, AuthState>(

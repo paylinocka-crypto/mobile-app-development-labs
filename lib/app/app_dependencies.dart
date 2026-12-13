@@ -6,6 +6,7 @@ import 'package:lab_02/data/workout_runtime.dart';
 import 'package:lab_02/domain/models/mqtt_sensor.dart';
 import 'package:lab_02/domain/repositories/auth_repository.dart';
 import 'package:lab_02/domain/repositories/workout_repository.dart';
+import 'package:lab_02/services/flashlight_service.dart';
 import 'package:lab_02/services/mqtt_temperature_service.dart';
 import 'package:lab_02/services/network_status_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,8 +17,10 @@ class AppDependencies {
     WorkoutRepository? workoutRepository,
     NetworkStatusService? networkService,
     MqttTemperatureService? mqttService,
+    FlashlightService? flashlightService,
   }) : network = networkService ?? NetworkStatusService(),
        mqtt = mqttService ?? MqttTemperatureService(_sensor),
+       flashlight = flashlightService ?? const FlashlightService(),
        _ownsNetwork = networkService == null,
        _ownsMqtt = mqttService == null {
     auth =
@@ -52,6 +55,7 @@ class AppDependencies {
 
   final NetworkStatusService network;
   final MqttTemperatureService mqtt;
+  final FlashlightService flashlight;
   final bool _ownsNetwork;
   final bool _ownsMqtt;
   late final AuthRepository auth;

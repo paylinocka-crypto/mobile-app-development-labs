@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lab_02/logic/auth/auth_cubit.dart';
 import 'package:lab_02/logic/auth/auth_state.dart';
+import 'package:lab_02/logic/flashlight/flashlight_cubit.dart';
 import 'package:lab_02/widgets/profile_details.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -44,15 +45,25 @@ class ProfileScreen extends StatelessWidget {
       final signingOut = state.action == AuthAction.signOut;
       return Scaffold(
         appBar: AppBar(title: const Text('Мій профіль')),
-        body: SafeArea(
-          child: user == null
-              ? const Center(child: Text('Користувач не авторизований'))
-              : ProfileDetails(
-                  user: user,
-                  loggingOut: signingOut && state.busy,
-                  onLogout: () => _confirmLogout(context),
-                  error: signingOut ? state.error : null,
-                ),
+        body: BlocListener<FlashlightCubit, FlashlightState>(
+          listenWhen: (_, state) => state.message != null,
+          listener: (context, state) {
+            if (ModalRoute.of(context)?.isCurrent != true) return;
+            ScaffoldMessenger.of(context)
+              ..clearSnackBars()
+              ..showSnackBar(SnackBar(content: Text(state.message!)));
+          },
+          child: SafeArea(
+            child: user == null
+                ? const Center(child: Text('Користувач не авторизований'))
+                : ProfileDetails(
+                    user: user,
+                    loggingOut: signingOut && state.busy,
+                    onLogout: () => _confirmLogout(context),
+                    onFlashlight: context.read<FlashlightCubit>().toggle,
+                    error: signingOut ? state.error : null,
+                  ),
+          ),
         ),
       );
     },
