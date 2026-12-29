@@ -6,6 +6,7 @@ class ProfileDetails extends StatelessWidget {
     required this.user,
     required this.loggingOut,
     required this.onLogout,
+    required this.onFlashlight,
     this.error,
     super.key,
   });
@@ -13,6 +14,7 @@ class ProfileDetails extends StatelessWidget {
   final AppUser user;
   final bool loggingOut;
   final VoidCallback onLogout;
+  final VoidCallback onFlashlight;
   final String? error;
 
   @override
@@ -27,13 +29,18 @@ class ProfileDetails extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 12),
-              CircleAvatar(
-                radius: 43,
-                backgroundColor: colors.primaryContainer,
-                child: Icon(
-                  Icons.person,
-                  size: 48,
-                  color: colors.onPrimaryContainer,
+              Center(
+                child: GestureDetector(
+                  onLongPress: onFlashlight,
+                  child: CircleAvatar(
+                    radius: 43,
+                    backgroundColor: colors.primaryContainer,
+                    child: Icon(
+                      Icons.person,
+                      size: 48,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
